@@ -1,0 +1,6 @@
+chroma_db/
+__pycache__/
+logs/
+router_model.pkl
+*.pyc
+colab_ragas.zip

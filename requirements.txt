@@ -1,0 +1,9 @@
+chromadb
+ollama
+gradio
+ragas
+langchain-ollama
+scikit-learn
+spacy
+pandas
+numpy
