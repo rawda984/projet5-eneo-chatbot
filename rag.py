@@ -20,7 +20,8 @@ def retrieve(question, k=TOP_K):
     return [{"id": i, "titre": m["titre"], "texte": d, "distance": s}
             for i, m, d, s in zip(r["ids"][0], r["metadatas"][0], r["documents"][0], r["distances"][0])]
 
-def answer(question, k=TOP_K, history=None):
+def _build(question, k, history):
+    """Recherche des fiches et construction des messages ; (hits, None) si aucune fiche assez proche."""
     # Question de suivi courte (« non, ça reste 24 ») : on la rattache à la question précédente pour retrouver la bonne fiche
     q_ret = question
     prev = [m["content"] for m in (history or []) if m["role"] == "user"]
@@ -28,15 +29,35 @@ def answer(question, k=TOP_K, history=None):
         q_ret = prev[-1] + " " + question
     hits = retrieve(q_ret, k)
     if not hits or hits[0]["distance"] > MAX_DISTANCE:
-        return {"reponse": "Je n'ai pas trouvé d'information fiable à ce sujet. Je vous propose de contacter un conseiller Eneo.",
-                "sources": [], "contexts": [], "escalade": True}
+        return hits, None
     ctx = "\n\n=====\n\n".join(h["texte"] for h in hits)
     msgs = [{"role": "system", "content": SYSTEM}] + [{"role": m["role"], "content": str(m["content"])} for m in (history or [])] + \
            [{"role": "user", "content": f"FICHES :\n{ctx}\n\nQUESTION : {question}"}]
-    out = ollama.chat(model=LLM_MODEL, messages=msgs,
-                      options={"temperature": 0, "seed": SEED})["message"]["content"]
+    return hits, msgs
+
+NO_INFO = "Je n'ai pas trouvé d'information fiable à ce sujet. Je vous propose de contacter un conseiller Eneo."
+OPTS = {"temperature": 0, "seed": SEED}
+
+def answer(question, k=TOP_K, history=None):
+    hits, msgs = _build(question, k, history)
+    if msgs is None:
+        return {"reponse": NO_INFO, "sources": [], "contexts": [], "escalade": True}
+    out = ollama.chat(model=LLM_MODEL, messages=msgs, options=OPTS)["message"]["content"]
     return {"reponse": out, "sources": [h["titre"] for h in hits],
             "contexts": [h["texte"] for h in hits], "escalade": False}
+
+def answer_stream(question, k=TOP_K, history=None):
+    """Même résultat que answer(), mais livré mot à mot : produit des tuples (texte_partiel, résultat_final_ou_None)."""
+    hits, msgs = _build(question, k, history)
+    if msgs is None:
+        res = {"reponse": NO_INFO, "sources": [], "contexts": [], "escalade": True}
+        yield NO_INFO, res; return
+    txt = ""
+    for ch in ollama.chat(model=LLM_MODEL, messages=msgs, options=OPTS, stream=True):
+        txt += ch["message"]["content"]
+        yield txt, None
+    yield txt, {"reponse": txt, "sources": [h["titre"] for h in hits],
+                "contexts": [h["texte"] for h in hits], "escalade": False}
 
 if __name__ == "__main__":
     import sys

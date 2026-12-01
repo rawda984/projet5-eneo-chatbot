@@ -18,3 +18,17 @@ def respond(question, history=None):
     r = rag.answer(question, history=history)
     r["route"] = label
     return r
+
+
+def respond_stream(question, history=None):
+    """Version « mot à mot » de respond() : produit (texte_partiel, résultat_final_ou_None)."""
+    label, conf = route(question)
+    if history and label == "hors_perimetre" and len(question.split()) < 8:
+        label = "documentaire"
+    if label in ("humain", "hors_perimetre"):
+        msg = MSG_HUMAIN if label == "humain" else MSG_HP
+        yield msg, {"reponse": msg, "sources": [], "escalade": True, "route": label, "contexts": []}
+        return
+    for txt, final in rag.answer_stream(question, history=history):
+        if final is not None: final["route"] = label
+        yield txt, final
