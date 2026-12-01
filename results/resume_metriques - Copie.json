@@ -1,0 +1,15 @@
+{
+  "n_questions": 50,
+  "RAG_hit@1 (30 communes)": 0.8,
+  "RAG_hit@3 (30 communes)": 0.933,
+  "BASELINE_hit@1 (30 communes)": 0.567,
+  "RAG_escalade_correcte (pièges+hors périmètre)": 0.7,
+  "BASELINE_escalade_correct (pièges+hors périmètre)": 0.85,
+  "RAG_faux_escalades (questions documentaires)": 0.0,
+  "BASELINE_faux_escalades (questions documentaires)": 0.1,
+  "RAG_taux_escalade_global": 0.24,
+  "BASELINE_taux_escalade_global": 0.4,
+  "JUGE_fidelite_moyenne": 0.684,
+  "JUGE_pertinence_moyenne": 0.974,
+  "latence_RAG_mediane_s": 66.45
+}
