@@ -4,3 +4,4 @@ logs/
 router_model.pkl
 *.pyc
 colab_ragas.zip
+captures/*.mp4
